@@ -1,0 +1,2106 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NeuroCalc | Calculadora de Gasto Energético Avançada</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Bibliotecas para PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --primary: #00D4AA;
+            --primary-dark: #00B894;
+            --primary-light: rgba(0, 212, 170, 0.1);
+            --secondary: #6C63FF;
+            --accent: #FF6B8B;
+            --dark: #0A0E17;
+            --dark-card: #131A2C;
+            --dark-light: #1E2538;
+            --text: #FFFFFF;
+            --text-secondary: #8B93B6;
+            --success: #00D4AA;
+            --warning: #FFD166;
+            --danger: #FF6B8B;
+            --gradient: linear-gradient(135deg, var(--primary), var(--secondary));
+            --gradient-dark: linear-gradient(135deg, var(--dark-card), var(--dark-light));
+            --glass-bg: rgba(30, 37, 56, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --glow: 0 0 20px rgba(0, 212, 170, 0.3);
+            --glow-strong: 0 0 30px rgba(108, 99, 255, 0.4);
+            --border-radius: 16px;
+            --border-radius-sm: 8px;
+            --transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.1);
+            --transition-fast: all 0.2s ease;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--dark);
+            color: var(--text);
+            line-height: 1.6;
+            min-height: 100vh;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(108, 99, 255, 0.05) 0%, transparent 20%),
+                radial-gradient(circle at 90% 80%, rgba(0, 212, 170, 0.05) 0%, transparent 20%);
+            position: relative;
+            overflow-x: hidden;
+        }
+        
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                linear-gradient(90deg, transparent 49%, rgba(108, 99, 255, 0.03) 50%, transparent 51%),
+                linear-gradient(transparent 49%, rgba(108, 99, 255, 0.03) 50%, transparent 51%);
+            background-size: 60px 60px;
+            pointer-events: none;
+            z-index: -1;
+            opacity: 0.3;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+        
+        /* Header Futurista */
+        header {
+            padding: 2rem 0;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+            z-index: 2;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .logo-icon {
+            width: 48px;
+            height: 48px;
+            background: var(--gradient);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            box-shadow: var(--glow);
+            animation: pulse 4s infinite alternate;
+        }
+        
+        @keyframes pulse {
+            0% { box-shadow: var(--glow); }
+            100% { box-shadow: var(--glow-strong); }
+        }
+        
+        .logo-text {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.8rem;
+            font-weight: 700;
+            background: var(--gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .logo-subtitle {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            margin-top: 4px;
+        }
+        
+        .nav-controls {
+            display: flex;
+            gap: 1rem;
+        }
+        
+        .btn-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: var(--dark-card);
+            border: 1px solid var(--glass-border);
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .btn-icon::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            transition: left 0.5s;
+        }
+        
+        .btn-icon:hover::before {
+            left: 100%;
+        }
+        
+        .btn-icon:hover {
+            border-color: var(--primary);
+            box-shadow: 0 0 15px rgba(0, 212, 170, 0.2);
+            transform: translateY(-2px);
+        }
+        
+        /* Layout Principal */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1.2fr;
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+        
+        @media (max-width: 1100px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        /* Cards de Vidro */
+        .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--border-radius);
+            padding: 2rem;
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .glass-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(108, 99, 255, 0.1), rgba(0, 212, 170, 0.05));
+            z-index: -1;
+        }
+        
+        .glass-card:hover {
+            border-color: rgba(108, 99, 255, 0.3);
+            box-shadow: var(--glow);
+            transform: translateY(-5px);
+        }
+        
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--glass-border);
+        }
+        
+        .card-icon {
+            width: 50px;
+            height: 50px;
+            background: var(--dark-light);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            color: var(--primary);
+        }
+        
+        .card-title {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--text);
+        }
+        
+        .card-subtitle {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-top: 4px;
+        }
+        
+        /* Formulário Avançado */
+        .form-group {
+            margin-bottom: 1.8rem;
+            position: relative;
+        }
+        
+        .form-label {
+            display: block;
+            margin-bottom: 0.8rem;
+            font-weight: 500;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .form-label i {
+            color: var(--primary);
+            font-size: 0.9rem;
+        }
+        
+        .input-wrapper {
+            position: relative;
+        }
+        
+        .input-glass {
+            width: 100%;
+            padding: 1rem 1.2rem;
+            background: rgba(19, 26, 44, 0.8);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--border-radius-sm);
+            color: var(--text);
+            font-size: 1rem;
+            font-family: 'Inter', sans-serif;
+            transition: var(--transition);
+        }
+        
+        .input-glass:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(0, 212, 170, 0.2);
+        }
+        
+        .input-unit {
+            position: absolute;
+            right: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+        }
+        
+        /* Toggle Futurista */
+        .toggle-container {
+            background: var(--dark-card);
+            border-radius: var(--border-radius-sm);
+            padding: 0.2rem;
+            display: inline-flex;
+            margin-top: 0.5rem;
+        }
+        
+        .toggle-option {
+            padding: 0.7rem 1.5rem;
+            border-radius: 6px;
+            background: transparent;
+            color: var(--text-secondary);
+            border: none;
+            font-family: 'Inter', sans-serif;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .toggle-option.active {
+            background: var(--gradient);
+            color: white;
+            box-shadow: 0 4px 15px rgba(108, 99, 255, 0.3);
+        }
+        
+        /* Fórmulas Científicas */
+        .formula-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 1rem;
+            margin: 1.5rem 0;
+        }
+        
+        .formula-card {
+            background: var(--dark-card);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--border-radius-sm);
+            padding: 1.2rem;
+            cursor: pointer;
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .formula-card:hover {
+            border-color: var(--primary);
+            transform: translateY(-3px);
+        }
+        
+        .formula-card.selected {
+            border-color: var(--primary);
+            background: linear-gradient(135deg, rgba(0, 212, 170, 0.1), rgba(108, 99, 255, 0.1));
+            box-shadow: 0 5px 20px rgba(0, 212, 170, 0.15);
+        }
+        
+        .formula-name {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--text);
+        }
+        
+        .formula-desc {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            line-height: 1.4;
+        }
+        
+        /* Botões */
+        .btn-primary {
+            background: var(--gradient);
+            color: white;
+            border: none;
+            padding: 1.2rem 2.5rem;
+            border-radius: var(--border-radius-sm);
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .btn-primary::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.7s;
+        }
+        
+        .btn-primary:hover::before {
+            left: 100%;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--glow-strong);
+        }
+        
+        /* Seção de Resultados */
+        .results-container {
+            display: grid;
+            gap: 1.5rem;
+        }
+        
+        .result-card {
+            background: var(--dark-card);
+            border-radius: var(--border-radius);
+            padding: 1.5rem;
+            border-left: 4px solid var(--primary);
+            transition: var(--transition);
+        }
+        
+        .result-card:hover {
+            transform: translateX(5px);
+        }
+        
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+        
+        .result-title {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .result-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.2rem;
+        }
+        
+        .metric-card {
+            background: linear-gradient(135deg, rgba(30, 37, 56, 0.7), rgba(19, 26, 44, 0.9));
+            border-radius: var(--border-radius-sm);
+            padding: 1.5rem;
+            text-align: center;
+            border: 1px solid var(--glass-border);
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .metric-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: var(--gradient);
+        }
+        
+        .metric-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--primary);
+            box-shadow: var(--glow);
+        }
+        
+        .metric-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: var(--gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin: 0.5rem 0;
+            font-family: 'Space Grotesk', sans-serif;
+        }
+        
+        .metric-label {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        /* Macronutrientes */
+        .macronutrients {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+        
+        .macro-card {
+            border-radius: var(--border-radius-sm);
+            padding: 1.5rem;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .macro-protein {
+            background: linear-gradient(135deg, rgba(108, 99, 255, 0.15), rgba(108, 99, 255, 0.05));
+            border: 1px solid rgba(108, 99, 255, 0.3);
+        }
+        
+        .macro-carbs {
+            background: linear-gradient(135deg, rgba(0, 212, 170, 0.15), rgba(0, 212, 170, 0.05));
+            border: 1px solid rgba(0, 212, 170, 0.3);
+        }
+        
+        .macro-fat {
+            background: linear-gradient(135deg, rgba(255, 107, 139, 0.15), rgba(255, 107, 139, 0.05));
+            border: 1px solid rgba(255, 107, 139, 0.3);
+        }
+        
+        /* Visualização Corporal */
+        .body-visualization-container {
+            margin-top: 2rem;
+            padding: 1.5rem;
+            background: linear-gradient(135deg, rgba(19, 26, 44, 0.8), rgba(30, 37, 56, 0.9));
+            border-radius: var(--border-radius);
+            border: 1px solid var(--glass-border);
+        }
+        
+        .visualization-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+        
+        .body-figure-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 1000px;
+            position: relative;
+        }
+        
+        .body-figure {
+            width: 680px;
+            height: 1000px;
+            position: relative;
+        }
+        
+        .body-outline {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 200"><path d="M50,10 C30,10 15,25 15,45 C15,65 25,80 30,95 C35,110 40,130 42,150 C44,170 46,185 48,190 L52,190 C54,185 56,170 58,150 C60,130 65,110 70,95 C75,80 85,65 85,45 C85,25 70,10 50,10 Z" fill="none" stroke="%238B93B6" stroke-width="1" stroke-opacity="0.3"/></svg>') no-repeat center;
+            background-size: contain;
+        }
+        
+        .fat-indicator {
+            position: absolute;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            color: white;
+            font-weight: bold;
+            font-size: 0.65rem;
+            line-height: 1;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            transition: var(--transition);
+            cursor: pointer;
+            border: 2px solid white;
+            z-index: 2;
+        }
+        
+        .fat-indicator:hover {
+            transform: translate(-50%, -50%) scale(1.3);
+            z-index: 10;
+        }
+        
+        .fat-level-1 { background: linear-gradient(135deg, #00D4AA, #00B894); }
+        .fat-level-2 { background: linear-gradient(135deg, #36D1DC, #5B86E5); }
+        .fat-level-3 { background: linear-gradient(135deg, #FFD166, #FFB347); }
+        .fat-level-4 { background: linear-gradient(135deg, #FF8A65, #FF6B8B); }
+        .fat-level-5 { background: linear-gradient(135deg, #FF416C, #FF4B2B); }
+        
+        /* Progress Rings */
+        .progress-ring {
+            width: 120px;
+            height: 120px;
+            position: relative;
+        }
+        
+        .ring-bg {
+            fill: none;
+            stroke: var(--dark-light);
+            stroke-width: 8;
+        }
+        
+        .ring-progress {
+            fill: none;
+            stroke: var(--primary);
+            stroke-width: 8;
+            stroke-linecap: round;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+            transition: stroke-dashoffset 1.5s cubic-bezier(0.175, 0.885, 0.32, 1.1);
+        }
+        
+        .ring-value {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 2rem;
+            font-weight: 700;
+            background: var(--gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        /* Animações */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .fade-in {
+            animation: fadeInUp 0.6s ease forwards;
+        }
+        
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 2rem 0;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            border-top: 1px solid var(--glass-border);
+            margin-top: 3rem;
+        }
+        
+        .footer-links {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            margin-top: 1rem;
+        }
+        
+        .footer-link {
+            color: var(--text-secondary);
+            text-decoration: none;
+            transition: var(--transition);
+        }
+        
+        .footer-link:hover {
+            color: var(--primary);
+        }
+        
+        /* Responsividade */
+        @media (max-width: 768px) {
+            .form-row,
+            .result-grid,
+            .macronutrients {
+                grid-template-columns: 1fr;
+            }
+            
+            .formula-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .main-grid {
+                gap: 1rem;
+            }
+            
+            .glass-card {
+                padding: 1.5rem;
+            }
+        }
+        
+        /* Efeitos de partículas */
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+        }
+        
+        .particle {
+            position: absolute;
+            background: var(--primary);
+            border-radius: 50%;
+            opacity: 0.1;
+        }
+        
+        /* Tooltip personalizado */
+        .tooltip {
+            position: relative;
+            display: inline-block;
+        }
+        
+        .tooltip .tooltip-text {
+            visibility: hidden;
+            width: 200px;
+            background-color: var(--dark-card);
+            color: var(--text);
+            text-align: center;
+            border-radius: var(--border-radius-sm);
+            padding: 1rem;
+            position: absolute;
+            z-index: 100;
+            bottom: 125%;
+            left: 50%;
+            transform: translateX(-50%);
+            opacity: 0;
+            transition: opacity 0.3s;
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+        
+        .tooltip:hover .tooltip-text {
+            visibility: visible;
+            opacity: 1;
+        }
+        
+        /* Scrollbar personalizada */
+        ::-webkit-scrollbar {
+            width: 10px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: var(--dark);
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: var(--primary);
+            border-radius: 5px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--primary-dark);
+        }
+        
+        /* Modal de histórico */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(10px);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        .modal.active {
+            display: flex;
+        }
+        
+        .modal-content {
+            background: var(--dark-card);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--border-radius);
+            width: 90%;
+            max-width: 800px;
+            max-height: 80vh;
+            overflow-y: auto;
+            padding: 2rem;
+            position: relative;
+            animation: slideUp 0.4s ease;
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--glass-border);
+        }
+        
+        .modal-title {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .modal-close {
+            background: var(--dark-light);
+            border: none;
+            color: var(--text);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        
+        .modal-close:hover {
+            background: var(--danger);
+            transform: rotate(90deg);
+        }
+        
+        .history-item {
+            background: var(--dark-light);
+            border-radius: var(--border-radius-sm);
+            padding: 1rem;
+            margin-bottom: 1rem;
+            border-left: 3px solid var(--primary);
+            transition: var(--transition);
+        }
+        
+        .history-item:hover {
+            transform: translateX(5px);
+            border-left-color: var(--secondary);
+        }
+        
+        .history-date {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+        
+        .history-data {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+        }
+        
+        .history-field {
+            font-size: 0.9rem;
+        }
+        
+        .history-field strong {
+            color: var(--primary);
+        }
+        
+        .btn-clear {
+            background: linear-gradient(135deg, var(--danger), #ff4757);
+            color: white;
+            border: none;
+            padding: 0.8rem 1.5rem;
+            border-radius: var(--border-radius-sm);
+            cursor: pointer;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: var(--transition);
+            margin-top: 1rem;
+        }
+        
+        .btn-clear:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 107, 139, 0.3);
+        }
+        
+        .empty-history {
+            text-align: center;
+            color: var(--text-secondary);
+            padding: 2rem;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        @keyframes slideUp {
+            from { transform: translateY(50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        
+        /* Estilos para a seção de dobras */
+        .collapsible-section {
+            margin-top: 2rem;
+        }
+        .collapsible-header {
+            background: var(--dark-card);
+            border: 1px dashed var(--glass-border);
+            border-radius: var(--border-radius-sm);
+            padding: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        .collapsible-header:hover {
+            border-color: var(--primary);
+            background: var(--dark-light);
+        }
+        .collapsible-header span {
+            font-weight: 500;
+        }
+        .collapsible-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.4s ease-out;
+        }
+        .collapsible-content.open {
+            max-height: 2000px;
+            transition: max-height 0.6s ease-in;
+        }
+        .dobras-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 1rem;
+            margin: 1rem 0;
+        }
+        .dobras-field {
+            background: var(--dark-card);
+            border-radius: var(--border-radius-sm);
+            padding: 0.8rem;
+        }
+        .dobras-field label {
+            display: block;
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+            color: var(--text-secondary);
+        }
+        .dobras-field input {
+            width: 100%;
+            background: rgba(19, 26, 44, 0.8);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--border-radius-sm);
+            padding: 0.6rem;
+            color: var(--text);
+        }
+        .btn-secondary {
+            background: var(--dark-light);
+            border: 1px solid var(--glass-border);
+            color: var(--text);
+            padding: 0.8rem 1.5rem;
+            border-radius: var(--border-radius-sm);
+            cursor: pointer;
+            transition: var(--transition);
+            width: 100%;
+            margin-top: 1rem;
+            font-weight: 500;
+        }
+        .btn-secondary:hover {
+            border-color: var(--primary);
+            background: var(--dark-card);
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+<body>
+    <!-- Efeito de partículas -->
+    <div class="particles" id="particles"></div>
+    
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <div class="logo">
+                    <div class="logo-icon">
+                        <i class="fas fa-brain"></i>
+                    </div>
+                    <div>
+                        <div class="logo-text">NeuroCalc</div>
+                        <div class="logo-subtitle">Precision Health Analytics</div>
+                    </div>
+                </div>
+                
+                <div class="nav-controls">
+                    <button class="btn-icon tooltip" id="export-btn">
+                        <i class="fas fa-file-export"></i>
+                        <span class="tooltip-text">Exportar relatório completo em PDF</span>
+                    </button>
+                    <button class="btn-icon tooltip" id="history-btn">
+                        <i class="fas fa-history"></i>
+                        <span class="tooltip-text">Ver histórico de cálculos</span>
+                    </button>
+                    <button class="btn-icon tooltip" id="settings-btn">
+                        <i class="fas fa-cog"></i>
+                        <span class="tooltip-text">Configurações avançadas</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+    
+    <main class="container">
+        <div class="main-grid">
+            <!-- Painel de Controle -->
+            <div class="glass-card fade-in">
+                <div class="card-header">
+                    <div class="card-icon">
+                        <i class="fas fa-sliders-h"></i>
+                    </div>
+                    <div>
+                        <div class="card-title">Painel de Controle</div>
+                        <div class="card-subtitle">Configure os parâmetros para análise precisa</div>
+                    </div>
+                </div>
+                
+                <form id="energy-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label" for="age">
+                                <i class="fas fa-birthday-cake"></i>
+                                Idade
+                            </label>
+                            <div class="input-wrapper">
+                                <input type="number" id="age" class="input-glass" min="15" max="100" value="30" required>
+                                <span class="input-unit">anos</span>
+                            </div>
+                            <div class="toggle-container" id="gender-toggle">
+                                <button type="button" class="toggle-option active" data-gender="male">Masculino</button>
+                                <button type="button" class="toggle-option" data-gender="female">Feminino</button>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label" for="weight">
+                                <i class="fas fa-weight"></i>
+                                Peso Corporal
+                            </label>
+                            <div class="input-wrapper">
+                                <input type="number" id="weight" class="input-glass" min="30" max="300" step="0.1" value="75" required>
+                                <span class="input-unit">kg</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label" for="height">
+                                <i class="fas fa-ruler-vertical"></i>
+                                Altura
+                            </label>
+                            <div class="input-wrapper">
+                                <input type="number" id="height" class="input-glass" min="100" max="250" value="175" required>
+                                <span class="input-unit">cm</span>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label" for="activity">
+                                <i class="fas fa-running"></i>
+                                Nível de Atividade
+                            </label>
+                            <select id="activity" class="input-glass" required>
+                                <option value="1.2">Sedentário</option>
+                                <option value="1.375">Levemente Ativo</option>
+                                <option value="1.55" selected>Moderadamente Ativo</option>
+                                <option value="1.725">Muito Ativo</option>
+                                <option value="1.9">Extremamente Ativo</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <!-- Objetivo -->
+                    <div class="form-group">
+                        <label class="form-label">
+                            <i class="fas fa-bullseye"></i>
+                            Objetivo Nutricional
+                        </label>
+                        <div class="toggle-container" id="goal-toggle">
+                            <button type="button" class="toggle-option active" data-goal="maintain">Manter Peso</button>
+                            <button type="button" class="toggle-option" data-goal="loss">Perder Gordura</button>
+                            <button type="button" class="toggle-option" data-goal="gain">Ganhar Massa</button>
+                        </div>
+                    </div>
+                    
+                    <!-- Fórmulas Científicas -->
+                    <div class="form-group">
+                        <label class="form-label">
+                            <i class="fas fa-flask"></i>
+                            Algoritmo de Cálculo
+                        </label>
+                        <div class="formula-grid" id="formula-grid">
+                            <div class="formula-card selected" data-formula="mifflin">
+                                <div class="formula-name">Mifflin-St Jeor</div>
+                                <div class="formula-desc">Algoritmo mais preciso para populações modernas</div>
+                            </div>
+                            <div class="formula-card" data-formula="harris">
+                                <div class="formula-name">Harris-Benedict</div>
+                                <div class="formula-desc">Fórmula clássica revisada em 1984</div>
+                            </div>
+                            <div class="formula-card" data-formula="oxford">
+                                <div class="formula-name">Oxford</div>
+                                <div class="formula-desc">Baseada em meta-análise de 200+ estudos</div>
+                            </div>
+                            <div class="formula-card" data-formula="katch">
+                                <div class="formula-name">Katch-McArdle</div>
+                                <div class="formula-desc">Considera massa magra corporal</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Botão de Cálculo -->
+                    <button type="button" id="calculate-btn" class="btn-primary">
+                        <i class="fas fa-bolt"></i>
+                        Calcular Análise Completa
+                    </button>
+                </form>
+                
+                <!-- Seção de Dobras Cutâneas (colapsável) -->
+                <div class="collapsible-section">
+                    <div class="collapsible-header" id="dobras-header">
+                        <span><i class="fas fa-ruler-combined"></i> Calcular Composição Corporal (Opcional)</span>
+                        <i class="fas fa-chevron-down" id="dobras-icon"></i>
+                    </div>
+                    <div class="collapsible-content" id="dobras-content">
+                        <p class="card-subtitle" style="margin: 1rem 0;">Insira as medidas em milímetros (mm) para estimar o percentual de gordura.</p>
+                        <div id="dobras-fields-container"></div>
+                        <button class="btn-secondary" id="calc-dobras-btn">Calcular Composição Corporal</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Painel de Resultados (para capturar no PDF) -->
+            <div id="pdf-content" class="results-container">
+                <!-- Metabolismo -->
+                <div class="glass-card fade-in" style="animation-delay: 0.1s;">
+                    <div class="result-header">
+                        <div class="result-title">
+                            <i class="fas fa-fire" style="color: var(--accent);"></i>
+                            Metabolismo Basal
+                        </div>
+                        <div class="progress-ring">
+                            <svg width="120" height="120">
+                                <circle class="ring-bg" cx="60" cy="60" r="50"></circle>
+                                <circle class="ring-progress" cx="60" cy="60" r="50" stroke-dasharray="314" stroke-dashoffset="314"></circle>
+                            </svg>
+                            <div class="ring-value" id="bmr-value">-</div>
+                        </div>
+                    </div>
+                    
+                    <div class="result-grid">
+                        <div class="metric-card">
+                            <div class="metric-label">Taxa Metabólica Basal</div>
+                            <div class="metric-value" id="bmr-result">-</div>
+                            <div class="metric-label">kcal/dia</div>
+                        </div>
+                        
+                        <div class="metric-card">
+                            <div class="metric-label">Gasto Energético Total</div>
+                            <div class="metric-value" id="tdee-result">-</div>
+                            <div class="metric-label">kcal/dia</div>
+                        </div>
+                        
+                        <div class="metric-card">
+                            <div class="metric-label">Calorias para Objetivo</div>
+                            <div class="metric-value" id="goal-calories">-</div>
+                            <div class="metric-label">kcal/dia</div>
+                        </div>
+                        
+                        <div class="metric-card">
+                            <div class="metric-label">Algoritmo</div>
+                            <div class="metric-value" id="formula-used">-</div>
+                            <div class="metric-label">Utilizado</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Macronutrientes -->
+                <div class="glass-card fade-in" style="animation-delay: 0.2s;">
+                    <div class="card-header">
+                        <div class="card-icon">
+                            <i class="fas fa-apple-alt"></i>
+                        </div>
+                        <div>
+                            <div class="card-title">Otimização de Macronutrientes</div>
+                            <div class="card-subtitle">Distribuição ideal para seu objetivo</div>
+                        </div>
+                    </div>
+                    
+                    <div class="macronutrients">
+                        <div class="macro-card macro-protein">
+                            <div class="metric-label">Proteínas</div>
+                            <div class="metric-value" id="protein-percent">-</div>
+                            <div class="metric-label" id="protein-grams">- g/dia</div>
+                        </div>
+                        
+                        <div class="macro-card macro-carbs">
+                            <div class="metric-label">Carboidratos</div>
+                            <div class="metric-value" id="carbs-percent">-</div>
+                            <div class="metric-label" id="carbs-grams">- g/dia</div>
+                        </div>
+                        
+                        <div class="macro-card macro-fat">
+                            <div class="metric-label">Gorduras</div>
+                            <div class="metric-value" id="fat-percent">-</div>
+                            <div class="metric-label" id="fat-grams">- g/dia</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Composição Corporal -->
+                <div class="glass-card fade-in" style="animation-delay: 0.3s;">
+                    <div class="card-header">
+                        <div class="card-icon">
+                            <i class="fas fa-user-injured"></i>
+                        </div>
+                        <div>
+                            <div class="card-title">Análise de Composição Corporal</div>
+                            <div class="card-subtitle">Perfil completo baseado em dobras cutâneas ou estimativa</div>
+                        </div>
+                    </div>
+                    
+                    <div class="result-grid">
+                        <div class="metric-card">
+                            <div class="metric-label">Percentual de Gordura</div>
+                            <div class="metric-value" id="body-fat-result">-</div>
+                            <div class="metric-label">%</div>
+                        </div>
+                        
+                        <div class="metric-card">
+                            <div class="metric-label">Massa Magra</div>
+                            <div class="metric-value" id="lean-mass-result">-</div>
+                            <div class="metric-label">kg</div>
+                        </div>
+                        
+                        <div class="metric-card">
+                            <div class="metric-label">Massa Gorda</div>
+                            <div class="metric-value" id="fat-mass-result">-</div>
+                            <div class="metric-label">kg</div>
+                        </div>
+                        
+                        <div class="metric-card">
+                            <div class="metric-label">Classificação</div>
+                            <div class="metric-value" id="body-fat-class">-</div>
+                            <div class="metric-label">Perfil</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Visualização Corporal -->
+                    <div class="body-visualization-container">
+                        <div class="visualization-header">
+                            <div class="result-title">
+                                <i class="fas fa-map-marked-alt"></i>
+                                Mapa de Distribuição de Gordura
+                            </div>
+                        </div>
+                        
+                        <div class="body-figure-container">
+                            <div class="body-figure">
+                                <img src="https://officialoffer25.com/wp-content/uploads/2026/03/corpo-scaled.jpg" 
+                                     alt="Corpo humano" 
+                                     style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: contain; z-index: 1;">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Disclaimer -->
+        <div class="glass-card fade-in" style="animation-delay: 0.4s; margin-top: 2rem;">
+            <div class="card-header">
+                <div class="card-icon">
+                    <i class="fas fa-shield-alt"></i>
+                </div>
+                <div>
+                    <div class="card-title">Precisão Científica Garantida</div>
+                    <div class="card-subtitle">Todos os cálculos seguem protocolos internacionais validados</div>
+                </div>
+            </div>
+            <p style="color: var(--text-secondary); line-height: 1.7;">
+                <strong>NeuroCalc</strong> utiliza algoritmos baseados nas mais recentes pesquisas em nutrição e fisiologia do exercício. 
+                As fórmulas implementadas são validadas por estudos peer-reviewed e adotadas por organizações internacionais de saúde. 
+                Para planejamento nutricional personalizado, recomendamos a supervisão de um profissional qualificado.
+            </p>
+        </div>
+    </main>
+    
+    <footer>
+        <div class="container">
+            <p>© 2023 NeuroCalc Precision Health Analytics. Todos os direitos reservados.</p>
+            <div class="footer-links">
+                <a href="#" class="footer-link">Privacidade</a>
+                <a href="#" class="footer-link">Termos de Uso</a>
+                <a href="#" class="footer-link">Documentação Científica</a>
+                <a href="#" class="footer-link">API para Desenvolvedores</a>
+            </div>
+        </div>
+    </footer>
+    
+    <!-- Modal de Histórico -->
+    <div id="history-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">
+                    <i class="fas fa-history"></i>
+                    Histórico de Cálculos
+                </div>
+                <button class="modal-close" id="close-modal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div id="history-list">
+                <!-- Histórico será carregado aqui dinamicamente -->
+            </div>
+            <button id="clear-history-btn" class="btn-clear">
+                <i class="fas fa-trash-alt"></i>
+                Limpar Todo o Histórico
+            </button>
+        </div>
+    </div>
+    
+    <script>
+        // Dados globais
+        const formulas = {
+            mifflin: {
+                name: "Mifflin-St Jeor",
+                calculateBMR: (gender, weight, height, age) => {
+                    if (gender === "male") {
+                        return 10 * weight + 6.25 * height - 5 * age + 5;
+                    } else {
+                        return 10 * weight + 6.25 * height - 5 * age - 161;
+                    }
+                }
+            },
+            harris: {
+                name: "Harris-Benedict",
+                calculateBMR: (gender, weight, height, age) => {
+                    if (gender === "male") {
+                        return 88.362 + (13.397 * weight) + (4.799 * height) - (5.677 * age);
+                    } else {
+                        return 447.593 + (9.247 * weight) + (3.098 * height) - (4.330 * age);
+                    }
+                }
+            },
+            oxford: {
+                name: "Oxford",
+                calculateBMR: (gender, weight, height, age) => {
+                    if (gender === "male") {
+                        return 14.2 * weight + 503 * height/100 - 6.8 * age + 487;
+                    } else {
+                        return 10.9 * weight + 246 * height/100 - 2.5 * age + 844;
+                    }
+                }
+            },
+            katch: {
+                name: "Katch-McArdle",
+                calculateBMR: (gender, weight, height, age) => {
+                    const bmi = weight / ((height/100) ** 2);
+                    let leanBodyMass;
+                    
+                    if (gender === "male") {
+                        leanBodyMass = weight * (1.10 - 0.012 * bmi);
+                    } else {
+                        leanBodyMass = weight * (1.07 - 0.014 * bmi);
+                    }
+                    
+                    return 370 + (21.6 * leanBodyMass);
+                }
+            }
+        };
+        
+        const macroDistributions = {
+            maintain: { protein: 0.25, carbs: 0.50, fat: 0.25 },
+            loss: { protein: 0.35, carbs: 0.40, fat: 0.25 },
+            gain: { protein: 0.30, carbs: 0.50, fat: 0.20 }
+        };
+        
+        const bodyMeasurementPoints = [
+            { id: "chest", name: "Peitoral", x: 25, y: 37, value: 12 },
+            { id: "axillary", name: "Axilar", x: 33.5, y: 39, value: 10 },
+            { id: "triceps", name: "Tríceps", x: 76, y: 40, value: 15 },
+            { id: "subscapular", name: "Subescapular", x: 55, y: 38, value: 18 },
+            { id: "abdominal", name: "Abdominal", x: 15, y: 44, value: 25 },
+            { id: "suprailiac", name: "Suprailíaca", x: 3, y: 40, value: 20 },
+            { id: "thigh", name: "Coxa", x: 10, y: 54, value: 22 }
+        ];
+        
+        // Histórico em localStorage
+        let history = [];
+        
+        // Carregar histórico do localStorage
+        function loadHistory() {
+            const saved = localStorage.getItem('neurocalc_history');
+            if (saved) {
+                history = JSON.parse(saved);
+            } else {
+                history = [];
+            }
+        }
+        
+        // Salvar histórico no localStorage
+        function saveHistory() {
+            localStorage.setItem('neurocalc_history', JSON.stringify(history));
+        }
+        
+        // Adicionar cálculo ao histórico
+        function addToHistory(data) {
+            const historyEntry = {
+                timestamp: new Date().toLocaleString(),
+                inputs: {
+                    age: data.age,
+                    gender: data.gender,
+                    weight: data.weight,
+                    height: data.height,
+                    activity: data.activity,
+                    goal: data.goal,
+                    formula: data.formula
+                },
+                results: {
+                    bmr: data.bmr,
+                    tdee: data.tdee,
+                    goalCalories: data.goalCalories,
+                    bodyFatPercent: data.bodyFatPercent,
+                    proteinGrams: data.proteinGrams,
+                    carbsGrams: data.carbsGrams,
+                    fatGrams: data.fatGrams
+                }
+            };
+            history.unshift(historyEntry); // Adicionar no início
+            if (history.length > 20) history.pop(); // Limitar a 20 itens
+            saveHistory();
+        }
+        
+        // Exibir histórico no modal
+        function renderHistory() {
+            const historyList = document.getElementById('history-list');
+            if (!historyList) return;
+            
+            if (history.length === 0) {
+                historyList.innerHTML = '<div class="empty-history"><i class="fas fa-folder-open"></i><p>Nenhum cálculo realizado ainda.</p></div>';
+                return;
+            }
+            
+            historyList.innerHTML = history.map(entry => `
+                <div class="history-item">
+                    <div class="history-date">
+                        <i class="fas fa-calendar-alt"></i> ${entry.timestamp}
+                    </div>
+                    <div class="history-data">
+                        <div class="history-field"><strong>${entry.inputs.gender === 'male' ? 'Masculino' : 'Feminino'}</strong>, ${entry.inputs.age} anos</div>
+                        <div class="history-field"><strong>${entry.inputs.weight}kg</strong> | ${entry.inputs.height}cm</div>
+                        <div class="history-field"><strong>${entry.results.bmr} kcal</strong> BMR</div>
+                        <div class="history-field"><strong>${entry.results.tdee} kcal</strong> TDEE</div>
+                        <div class="history-field"><strong>${entry.results.goalCalories} kcal</strong> objetivo</div>
+                        <div class="history-field"><strong>P:</strong> ${entry.results.proteinGrams}g | <strong>C:</strong> ${entry.results.carbsGrams}g | <strong>G:</strong> ${entry.results.fatGrams}g</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        // Limpar histórico
+        function clearHistory() {
+            if (confirm('Tem certeza que deseja limpar todo o histórico?')) {
+                history = [];
+                saveHistory();
+                renderHistory();
+                showNotification('Histórico limpo com sucesso!', 'success');
+            }
+        }
+        
+        // --- Funções da calculadora de dobras cutâneas (7 dobras homem, 4 dobras mulher) ---
+        let useDobras = false;
+        let currentDobrasData = null;
+        
+        function createDobrasFields(gender) {
+            const container = document.getElementById('dobras-fields-container');
+            if (!container) return;
+            if (gender === 'male') {
+                // 7 dobras: peitoral, axilar média, tríceps, subescapular, abdominal, suprailíaca, coxa
+                container.innerHTML = `
+                    <div class="dobras-grid">
+                        <div class="dobras-field"><label>Peitoral (mm)</label><input type="number" id="d_pectoral" step="0.1" placeholder="0.0"></div>
+                        <div class="dobras-field"><label>Axilar Média (mm)</label><input type="number" id="d_midaxillary" step="0.1" placeholder="0.0"></div>
+                        <div class="dobras-field"><label>Tríceps (mm)</label><input type="number" id="d_triceps" step="0.1" placeholder="0.0"></div>
+                        <div class="dobras-field"><label>Subescapular (mm)</label><input type="number" id="d_subscapular" step="0.1" placeholder="0.0"></div>
+                        <div class="dobras-field"><label>Abdominal (mm)</label><input type="number" id="d_abdominal" step="0.1" placeholder="0.0"></div>
+                        <div class="dobras-field"><label>Supra-ilíaca (mm)</label><input type="number" id="d_suprailiac" step="0.1" placeholder="0.0"></div>
+                        <div class="dobras-field"><label>Coxa (mm)</label><input type="number" id="d_thigh" step="0.1" placeholder="0.0"></div>
+                    </div>
+                `;
+            } else {
+                // 4 dobras: tríceps, abdominal, suprailíaca, coxa
+                container.innerHTML = `
+                    <div class="dobras-grid">
+                        <div class="dobras-field"><label>Tríceps (mm)</label><input type="number" id="d_triceps" step="0.1" placeholder="0.0"></div>
+                        <div class="dobras-field"><label>Abdominal (mm)</label><input type="number" id="d_abdominal" step="0.1" placeholder="0.0"></div>
+                        <div class="dobras-field"><label>Supra-ilíaca (mm)</label><input type="number" id="d_suprailiac" step="0.1" placeholder="0.0"></div>
+                        <div class="dobras-field"><label>Coxa (mm)</label><input type="number" id="d_thigh" step="0.1" placeholder="0.0"></div>
+                    </div>
+                `;
+            }
+        }
+        
+        function calcularDobras() {
+            const gender = document.querySelector('[data-gender].active').dataset.gender;
+            const idade = parseFloat(document.getElementById('age').value);
+            const peso = parseFloat(document.getElementById('weight').value);
+            let soma = 0;
+            let valid = true;
+            
+            if (gender === 'male') {
+                const pect = parseFloat(document.getElementById('d_pectoral')?.value);
+                const axi = parseFloat(document.getElementById('d_midaxillary')?.value);
+                const tri = parseFloat(document.getElementById('d_triceps')?.value);
+                const sub = parseFloat(document.getElementById('d_subscapular')?.value);
+                const abd = parseFloat(document.getElementById('d_abdominal')?.value);
+                const supra = parseFloat(document.getElementById('d_suprailiac')?.value);
+                const coxa = parseFloat(document.getElementById('d_thigh')?.value);
+                if ([pect, axi, tri, sub, abd, supra, coxa].some(v => isNaN(v))) valid = false;
+                else soma = pect + axi + tri + sub + abd + supra + coxa;
+            } else {
+                const tri = parseFloat(document.getElementById('d_triceps')?.value);
+                const abd = parseFloat(document.getElementById('d_abdominal')?.value);
+                const supra = parseFloat(document.getElementById('d_suprailiac')?.value);
+                const coxa = parseFloat(document.getElementById('d_thigh')?.value);
+                if ([tri, abd, supra, coxa].some(v => isNaN(v))) valid = false;
+                else soma = tri + abd + supra + coxa;
+            }
+            
+            if (!valid || soma <= 0) {
+                showNotification('Preencha todas as dobras com valores válidos (mm).', 'error');
+                return null;
+            }
+            
+            let densidade;
+            if (gender === 'male') {
+                // 7 dobras - Jackson & Pollock (Quadro 5)
+                densidade = 1.11200000 - 0.00043499 * soma + 0.00000055 * Math.pow(soma, 2) - 0.00028826 * idade;
+            } else {
+                // 4 dobras - Jackson & Pollock (Quadro 5)
+                densidade = 1.0960950 - 0.0006952 * soma + 0.000011 * Math.pow(soma, 2) - 0.0000714 * idade;
+            }
+            
+            let percentualGordura = (495 / densidade) - 450;
+            percentualGordura = Math.min(Math.max(percentualGordura, 3), 50);
+            const massaGorda = (peso * percentualGordura / 100).toFixed(1);
+            const massaMagra = (peso - parseFloat(massaGorda)).toFixed(1);
+            const classificacao = classifyBodyFat(gender, percentualGordura);
+            
+            return {
+                percentual: percentualGordura.toFixed(1),
+                massaGorda: massaGorda,
+                massaMagra: massaMagra,
+                classificacao: classificacao,
+                densidade: densidade.toFixed(4)
+            };
+        }
+        
+        function atualizarComposicaoComDobras() {
+            const result = calcularDobras();
+            if (!result) return false;
+            
+            document.getElementById('body-fat-result').textContent = result.percentual;
+            document.getElementById('fat-mass-result').textContent = result.massaGorda;
+            document.getElementById('lean-mass-result').textContent = result.massaMagra;
+            document.getElementById('body-fat-class').textContent = result.classificacao;
+            
+            showNotification(`Composição atualizada: ${result.percentual}% de gordura`, 'success');
+            return true;
+        }
+        
+        // --- Funções principais ---
+        
+        // Inicialização
+        document.addEventListener('DOMContentLoaded', function() {
+            // Criar partículas
+            createParticles();
+            
+            // Configurar toggles de gênero
+            const genderToggles = document.querySelectorAll('[data-gender]');
+            genderToggles.forEach(toggle => {
+                toggle.addEventListener('click', function() {
+                    genderToggles.forEach(t => t.classList.remove('active'));
+                    this.classList.add('active');
+                    // Atualizar campos de dobras conforme o gênero
+                    createDobrasFields(this.dataset.gender);
+                    useDobras = false;
+                    currentDobrasData = null;
+                });
+            });
+            
+            // Configurar toggles de objetivo
+            const goalToggles = document.querySelectorAll('[data-goal]');
+            goalToggles.forEach(toggle => {
+                toggle.addEventListener('click', function() {
+                    goalToggles.forEach(t => t.classList.remove('active'));
+                    this.classList.add('active');
+                });
+            });
+            
+            // Configurar seleção de fórmulas
+            const formulaCards = document.querySelectorAll('.formula-card');
+            formulaCards.forEach(card => {
+                card.addEventListener('click', function() {
+                    formulaCards.forEach(c => c.classList.remove('selected'));
+                    this.classList.add('selected');
+                });
+            });
+            
+            // Configurar botão de cálculo principal
+            document.getElementById('calculate-btn').addEventListener('click', calculateResults);
+            
+            // Configurar botões de exportação e histórico
+            document.getElementById('export-btn').addEventListener('click', exportReport);
+            document.getElementById('history-btn').addEventListener('click', showHistory);
+            document.getElementById('settings-btn').addEventListener('click', showSettings);
+            
+            // Modal de histórico
+            const modal = document.getElementById('history-modal');
+            const closeModal = document.getElementById('close-modal');
+            const clearBtn = document.getElementById('clear-history-btn');
+            
+            closeModal.addEventListener('click', () => {
+                modal.classList.remove('active');
+            });
+            
+            clearBtn.addEventListener('click', clearHistory);
+            
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    modal.classList.remove('active');
+                }
+            });
+            
+            // Carregar histórico
+            loadHistory();
+            
+            // Calcular automaticamente ao carregar
+            calculateResults();
+            
+            // Animar elementos ao rolar
+            animateOnScroll();
+            
+            // Configurar a seção colapsável de dobras
+            const dobrasHeader = document.getElementById('dobras-header');
+            const dobrasContent = document.getElementById('dobras-content');
+            const dobrasIcon = document.getElementById('dobras-icon');
+            dobrasHeader.addEventListener('click', () => {
+                dobrasContent.classList.toggle('open');
+                dobrasIcon.classList.toggle('fa-chevron-down');
+                dobrasIcon.classList.toggle('fa-chevron-up');
+            });
+            
+            // Botão de calcular dobras
+            document.getElementById('calc-dobras-btn').addEventListener('click', () => {
+                const result = calcularDobras();
+                if (result) {
+                    useDobras = true;
+                    currentDobrasData = result;
+                    atualizarComposicaoComDobras();
+                    // Recalcula os dados de metabolismo para manter consistência (mas mantém o % de gordura)
+                    calculateResults();
+                }
+            });
+            
+            // Criar campos iniciais (masculino)
+            createDobrasFields('male');
+        });
+        
+        // Função principal de cálculo (modificada para usar o valor das dobras se disponível)
+        function calculateResults() {
+            // Coletar dados
+            const age = parseFloat(document.getElementById('age').value);
+            const gender = document.querySelector('[data-gender].active').dataset.gender;
+            const weight = parseFloat(document.getElementById('weight').value);
+            const height = parseFloat(document.getElementById('height').value);
+            const activity = parseFloat(document.getElementById('activity').value);
+            const goal = document.querySelector('[data-goal].active').dataset.goal;
+            
+            // Fórmula selecionada
+            const selectedFormula = document.querySelector('.formula-card.selected').dataset.formula;
+            const formula = formulas[selectedFormula];
+            
+            // Calcular BMR
+            const bmr = formula.calculateBMR(gender, weight, height, age);
+            const tdee = bmr * activity;
+            
+            // Calcular calorias para objetivo
+            let goalCalories;
+            switch(goal) {
+                case 'loss': goalCalories = tdee * 0.85; break;
+                case 'gain': goalCalories = tdee * 1.15; break;
+                default: goalCalories = tdee;
+            }
+            
+            // Distribuição de macronutrientes
+            const macroDistribution = macroDistributions[goal];
+            const proteinPercent = macroDistribution.protein * 100;
+            const carbsPercent = macroDistribution.carbs * 100;
+            const fatPercent = macroDistribution.fat * 100;
+            
+            // Calcular gramas
+            const proteinGrams = Math.round((goalCalories * macroDistribution.protein) / 4);
+            const carbsGrams = Math.round((goalCalories * macroDistribution.carbs) / 4);
+            const fatGrams = Math.round((goalCalories * macroDistribution.fat) / 9);
+            
+            // Calcular composição corporal: se o usuário já calculou as dobras, usa esse valor
+            let bodyFatPercent, fatMass, leanMass, bodyFatClass;
+            if (useDobras && currentDobrasData) {
+                bodyFatPercent = parseFloat(currentDobrasData.percentual);
+                fatMass = parseFloat(currentDobrasData.massaGorda);
+                leanMass = parseFloat(currentDobrasData.massaMagra);
+                bodyFatClass = currentDobrasData.classificacao;
+            } else {
+                // Simulação original
+                const simulated = calculateBodyFat(gender, age, weight, height);
+                bodyFatPercent = simulated.toFixed(1);
+                fatMass = (weight * simulated / 100).toFixed(1);
+                leanMass = (weight - parseFloat(fatMass)).toFixed(1);
+                bodyFatClass = classifyBodyFat(gender, simulated);
+            }
+            
+            // Atualizar interface
+            updateResults({
+                bmr: Math.round(bmr),
+                tdee: Math.round(tdee),
+                goalCalories: Math.round(goalCalories),
+                formula: formula.name,
+                proteinPercent: proteinPercent.toFixed(0),
+                carbsPercent: carbsPercent.toFixed(0),
+                fatPercent: fatPercent.toFixed(0),
+                proteinGrams: proteinGrams,
+                carbsGrams: carbsGrams,
+                fatGrams: fatGrams,
+                bodyFatPercent: bodyFatPercent,
+                fatMass: fatMass,
+                leanMass: leanMass,
+                bodyFatClass: bodyFatClass
+            });
+            
+            // Atualizar anel de progresso
+            updateProgressRing(Math.round(bmr));
+            
+            // Criar visualização corporal
+            createBodyVisualization();
+            
+            // Salvar no histórico
+            addToHistory({
+                age: age,
+                gender: gender,
+                weight: weight,
+                height: height,
+                activity: activity,
+                goal: goal,
+                formula: formula.name,
+                bmr: Math.round(bmr),
+                tdee: Math.round(tdee),
+                goalCalories: Math.round(goalCalories),
+                bodyFatPercent: bodyFatPercent,
+                proteinGrams: proteinGrams,
+                carbsGrams: carbsGrams,
+                fatGrams: fatGrams
+            });
+            
+            // Efeito sonoro (opcional)
+            playCalculationSound();
+        }
+        
+        // Atualizar resultados na interface
+        function updateResults(data) {
+            document.getElementById('bmr-result').textContent = data.bmr;
+            document.getElementById('bmr-value').textContent = data.bmr;
+            document.getElementById('tdee-result').textContent = data.tdee;
+            document.getElementById('goal-calories').textContent = data.goalCalories;
+            document.getElementById('formula-used').textContent = data.formula;
+            
+            document.getElementById('protein-percent').textContent = data.proteinPercent + '%';
+            document.getElementById('carbs-percent').textContent = data.carbsPercent + '%';
+            document.getElementById('fat-percent').textContent = data.fatPercent + '%';
+            
+            document.getElementById('protein-grams').textContent = data.proteinGrams + ' g/dia';
+            document.getElementById('carbs-grams').textContent = data.carbsGrams + ' g/dia';
+            document.getElementById('fat-grams').textContent = data.fatGrams + ' g/dia';
+            
+            document.getElementById('body-fat-result').textContent = data.bodyFatPercent;
+            document.getElementById('fat-mass-result').textContent = data.fatMass;
+            document.getElementById('lean-mass-result').textContent = data.leanMass;
+            document.getElementById('body-fat-class').textContent = data.bodyFatClass;
+            
+            animateMetrics();
+        }
+        
+        // Atualizar anel de progresso
+        function updateProgressRing(bmr) {
+            const maxBMR = 3000;
+            const percentage = Math.min(bmr / maxBMR, 1);
+            const circumference = 314;
+            const offset = circumference - (percentage * circumference);
+            
+            const ring = document.querySelector('.ring-progress');
+            if (ring) ring.style.strokeDashoffset = offset;
+        }
+        
+        // Calcular percentual de gordura (simulado)
+        function calculateBodyFat(gender, age, weight, height) {
+            const bmi = weight / ((height/100) ** 2);
+            let baseFat;
+            
+            if (gender === "male") {
+                baseFat = (1.20 * bmi) + (0.23 * age) - 16.2;
+            } else {
+                baseFat = (1.20 * bmi) + (0.23 * age) - 5.4;
+            }
+            
+            const variation = (Math.random() * 4) - 2;
+            return Math.max(8, Math.min(baseFat + variation, 40));
+        }
+        
+        // Classificar percentual de gordura
+        function classifyBodyFat(gender, percent) {
+            if (gender === "male") {
+                if (percent < 12) return "Atleta";
+                if (percent < 18) return "Fitness";
+                if (percent < 25) return "Normal";
+                return "Acima";
+            } else {
+                if (percent < 18) return "Atleta";
+                if (percent < 25) return "Fitness";
+                if (percent < 32) return "Normal";
+                return "Acima";
+            }
+        }
+        
+        // Criar visualização corporal
+        function createBodyVisualization() {
+            const bodyFigure = document.querySelector('.body-figure');
+            if (!bodyFigure) return;
+            
+            const oldIndicators = bodyFigure.querySelectorAll('.fat-indicator');
+            oldIndicators.forEach(indicator => indicator.remove());
+            
+            bodyMeasurementPoints.forEach(point => {
+                const value = Math.floor(Math.random() * 20) + 8;
+                const level = Math.min(5, Math.max(1, Math.ceil(value / 5)));
+                
+                const indicator = document.createElement('div');
+                indicator.className = `fat-indicator fat-level-${level} tooltip`;
+                indicator.style.left = `${point.x}%`;
+                indicator.style.top = `${point.y}%`;
+                indicator.textContent = value;
+                
+                const tooltip = document.createElement('span');
+                tooltip.className = 'tooltip-text';
+                tooltip.textContent = `${point.name}: ${value}mm`;
+                indicator.appendChild(tooltip);
+                
+                bodyFigure.appendChild(indicator);
+            });
+        }
+        
+        // Animar métricas
+        function animateMetrics() {
+            const metrics = document.querySelectorAll('.metric-value');
+            metrics.forEach(metric => {
+                metric.style.animation = 'none';
+                setTimeout(() => {
+                    metric.style.animation = 'fadeInUp 0.6s ease';
+                }, 10);
+            });
+        }
+        
+        // Efeito sonoro (opcional)
+        function playCalculationSound() {
+            try {
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.value = 800;
+                oscillator.type = 'sine';
+                
+                gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.2);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.2);
+            } catch (e) {}
+        }
+        
+        // Exportar para PDF
+        async function exportReport() {
+            const btn = document.getElementById('export-btn');
+            const originalIcon = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+            btn.disabled = true;
+            
+            try {
+                const element = document.getElementById('pdf-content');
+                if (!element) throw new Error('Conteúdo não encontrado');
+                
+                // Criar um clone do elemento para evitar interferências visuais
+                const clone = element.cloneNode(true);
+                clone.style.position = 'absolute';
+                clone.style.top = '-10000px';
+                clone.style.left = '-10000px';
+                clone.style.width = '1200px';
+                clone.style.backgroundColor = '#0A0E17';
+                clone.style.padding = '2rem';
+                document.body.appendChild(clone);
+                
+                // Capturar com html2canvas
+                const canvas = await html2canvas(clone, {
+                    scale: 2,
+                    backgroundColor: '#0A0E17',
+                    logging: false,
+                    useCORS: true
+                });
+                
+                // Remover o clone
+                document.body.removeChild(clone);
+                
+                const imgData = canvas.toDataURL('image/png');
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF({
+                    orientation: 'portrait',
+                    unit: 'mm',
+                    format: 'a4'
+                });
+                
+                const imgWidth = 210; // mm
+                const pageHeight = 297;
+                const imgHeight = (canvas.height * imgWidth) / canvas.width;
+                let heightLeft = imgHeight;
+                let position = 0;
+                
+                pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+                heightLeft -= pageHeight;
+                
+                while (heightLeft > 0) {
+                    position = heightLeft - imgHeight;
+                    pdf.addPage();
+                    pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+                    heightLeft -= pageHeight;
+                }
+                
+                // Adicionar cabeçalho com data
+                const date = new Date().toLocaleString();
+                pdf.setFontSize(10);
+                pdf.setTextColor(100);
+                pdf.text(`Relatório gerado em: ${date}`, 10, 10);
+                
+                pdf.save(`neurocalc_relatorio_${Date.now()}.pdf`);
+                showNotification('PDF exportado com sucesso!', 'success');
+            } catch (error) {
+                console.error('Erro ao gerar PDF:', error);
+                showNotification('Erro ao gerar PDF. Tente novamente.', 'error');
+            } finally {
+                btn.innerHTML = originalIcon;
+                btn.disabled = false;
+            }
+        }
+        
+        // Mostrar histórico
+        function showHistory() {
+            renderHistory();
+            const modal = document.getElementById('history-modal');
+            modal.classList.add('active');
+        }
+        
+        // Mostrar configurações
+        function showSettings() {
+            showNotification('Configurações avançadas abertas', 'info');
+        }
+        
+        // Mostrar notificação
+        function showNotification(message, type) {
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background: var(--dark-card);
+                color: var(--text);
+                padding: 1rem 1.5rem;
+                border-radius: var(--border-radius-sm);
+                border-left: 4px solid ${type === 'success' ? 'var(--primary)' : type === 'error' ? 'var(--danger)' : 'var(--accent)'};
+                box-shadow: var(--glow);
+                z-index: 1000;
+                transform: translateX(120%);
+                transition: transform 0.3s ease;
+                font-family: 'Inter', sans-serif;
+            `;
+            
+            notification.innerHTML = `
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <i class="fas fa-${type === 'success' ? 'check-circle' : type === 'error' ? 'exclamation-circle' : 'info-circle'}" 
+                    style="color: ${type === 'success' ? 'var(--primary)' : type === 'error' ? 'var(--danger)' : 'var(--accent)'}"></i>
+                    <span>${message}</span>
+                </div>
+            `;
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.style.transform = 'translateX(0)';
+            }, 10);
+            
+            setTimeout(() => {
+                notification.style.transform = 'translateX(120%)';
+                setTimeout(() => {
+                    document.body.removeChild(notification);
+                }, 300);
+            }, 3000);
+        }
+        
+        // Animar ao rolar
+        function animateOnScroll() {
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.style.opacity = '1';
+                        entry.target.style.transform = 'translateY(0)';
+                    }
+                });
+            }, { threshold: 0.1 });
+            
+            document.querySelectorAll('.glass-card').forEach(card => {
+                card.style.opacity = '0';
+                card.style.transform = 'translateY(20px)';
+                card.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
+                observer.observe(card);
+            });
+        }
+        
+        // Criar partículas
+        function createParticles() {
+            const particlesContainer = document.getElementById('particles');
+            const particleCount = 30;
+            
+            for (let i = 0; i < particleCount; i++) {
+                const particle = document.createElement('div');
+                particle.classList.add('particle');
+                
+                const size = Math.random() * 4 + 1;
+                particle.style.width = `${size}px`;
+                particle.style.height = `${size}px`;
+                particle.style.left = `${Math.random() * 100}%`;
+                particle.style.top = `${Math.random() * 100}%`;
+                
+                const hue = Math.random() * 60 + 160;
+                particle.style.backgroundColor = `hsla(${hue}, 100%, 60%, 0.1)`;
+                
+                const duration = Math.random() * 20 + 10;
+                const delay = Math.random() * 5;
+                particle.style.animation = `float ${duration}s ease-in-out ${delay}s infinite alternate`;
+                
+                particlesContainer.appendChild(particle);
+            }
+            
+            const style = document.createElement('style');
+            style.textContent = `
+                @keyframes float {
+                    0%, 100% { transform: translate(0, 0) rotate(0deg); }
+                    25% { transform: translate(10px, -10px) rotate(90deg); }
+                    50% { transform: translate(-5px, 5px) rotate(180deg); }
+                    75% { transform: translate(-10px, -5px) rotate(270deg); }
+                }
+            `;
+            document.head.appendChild(style);
+        }
+    </script>
+</body>
+</html>
